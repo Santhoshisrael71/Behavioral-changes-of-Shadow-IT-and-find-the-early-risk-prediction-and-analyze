@@ -1,0 +1,33 @@
+appId: com.shadowit.riskengine
+productName: Shadow IT Risk Engine
+copyright: Copyright © 2026 Shadow IT Risk Engine
+directories:
+  output: release
+files:
+  - dist/**/*
+  - electron/**/*
+  - public/pwa-512x512.png
+  - public/favicon.ico
+win:
+  icon: public/favicon.ico
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Shadow IT Risk Engine
+mac:
+  icon: public/pwa-512x512.png
+  category: public.app-category.developer-tools
+  target:
+    - dmg
+    - zip
+linux:
+  icon: public/pwa-512x512.png
+  category: Security
+  target:
+    - AppImage
+    - deb

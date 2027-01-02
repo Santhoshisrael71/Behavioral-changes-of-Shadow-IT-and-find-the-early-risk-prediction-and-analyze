@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shadow IT Risk Engine — Behavioral Drift &amp; Early Risk Prediction</title>
+  <meta name="description" content="Unsupervised 8D Event Matrix Shadow IT detection, K-Means + Dynamic IQR outlier gating, false-positive suppression, EMA drift stabilization, and closed-loop enterprise governance." />
+  <link rel="icon" type="image/png" href="assets/app_icon.png" />
+  <style>
+    :root {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-2: #111c34;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --sky: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.12), transparent 36%),
+                  radial-gradient(circle at 82% 10%, rgba(129, 140, 248, 0.12), transparent 34%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; }
+    nav.links { display: flex; align-items: center; gap: 22px; }
+    nav.links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: color .15s;
+    }
+    nav.links a:hover { color: #fff; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform .15s, background .15s, border-color .15s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-indigo { background: #4f46e5; color: #fff; }
+    .btn-indigo:hover { background: #4338ca; }
+    .btn-ghost {
+      background: var(--surface);
+      border-color: var(--border-hi);
+      color: var(--text);
+    }
+    .btn-ghost:hover { border-color: var(--sky); color: #fff; }
+
+    /* Hero */
+    .hero { padding: 72px 0 48px; text-align: center; }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--sky);
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 4.4vw, 3.35rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      color: #fff;
+      max-width: 900px;
+      margin: 0 auto 20px;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, var(--sky), var(--indigo));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p.lead {
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 720px;
+      margin: 0 auto 30px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 42px;
+    }
+    .hero-frame {
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    }
+    .hero-frame img {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+    }
+
+    /* Metrics strip */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 48px 0 24px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 20px;
+      text-align: left;
+    }
+    .metric-card .val {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .metric-card .lbl {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .c-sky { color: var(--sky); }
+    .c-emerald { color: var(--emerald); }
+    .c-amber { color: var(--amber); }
+    .c-indigo { color: var(--indigo); }
+
+    /* Sections */
+    section { padding: 64px 0; border-top: 1px solid rgba(30, 41, 59, 0.65); }
+    .section-head { margin-bottom: 32px; }
+    .section-head .eyebrow {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--sky);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .section-head h2 {
+      font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+      color: #fff;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .section-head p { color: var(--muted); max-width: 680px; }
+
+    /* Interactive pipeline tabs */
+    .stage-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .stage-tab {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .stage-tab.active, .stage-tab:hover {
+      background: var(--surface-2);
+      border-color: var(--sky);
+      color: #fff;
+    }
+    .stage-detail {
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 14px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .stage-detail h3 { font-size: 19px; color: #fff; margin-bottom: 8px; }
+    .stage-detail p { color: var(--muted); font-size: 14.5px; }
+    .formula-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: #a5f3fc;
+      line-height: 1.7;
+      overflow-x: auto;
+    }
+    .diagram-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 10px;
+      border: 1px solid var(--border-hi);
+    }
+    .diagram-card img { width: 100%; display: block; border-radius: 8px; }
+
+    /* Gallery grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .shot-card img { display: block; width: 100%; border-bottom: 1px solid var(--border); }
+    .shot-card .cap { padding: 14px 18px; }
+    .shot-card h3 { font-size: 15px; color: #fff; margin-bottom: 4px; }
+    .shot-card p { font-size: 13px; color: var(--muted); }
+
+    /* Team cards */
+    .team-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .team-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .team-card .name { font-size: 16.5px; font-weight: 700; color: #fff; }
+    .team-card .reg { font-family: var(--mono); font-size: 13px; color: var(--sky); margin: 4px 0 8px; }
+    .team-card .meta { font-size: 13px; color: var(--muted); }
+    .team-card a { color: var(--indigo); text-decoration: none; font-size: 13px; display: inline-block; margin-top: 8px; }
+    .team-card a:hover { text-decoration: underline; }
+
+    .college-banner {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .college-banner img { width: 52px; height: 52px; border-radius: 8px; background: #fff; padding: 3px; }
+    .college-banner .title { font-weight: 700; color: #fff; font-size: 14.5px; }
+    .college-banner .sub { font-size: 13px; color: var(--muted); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .foot-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    footer a { color: var(--sky); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .stage-detail { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .team-grid { grid-template-columns: 1fr; }
+      nav.links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <img src="assets/app_icon.png" alt="Shadow IT Risk Engine" />
+        <span>Shadow IT Risk Engine</span>
+      </a>
+      <nav class="links">
+        <a href="#pipeline">Architecture</a>
+        <a href="#gallery">Screenshots</a>
+        <a href="#deliverables">Review 2 Files</a>
+        <a href="#team">Team</a>
+      </nav>
+      <a class="btn btn-primary" href="#deliverables">Download Report &amp; PPT</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="container hero">
+      <div class="kicker">Saveetha Engineering College &bull; Mini Project (19IT701) &bull; Review 2</div>
+      <h1>Behavioral Changes of <span>Shadow IT</span> &amp; Early Risk Prediction</h1>
+      <p class="lead">
+        An unsupervised, explainable security governance platform combining 8D Event Matrix normalization, K-Means + Dynamic IQR outlier gating, false-positive suppression, and EMA temporal drift modeling across Web PWA, Desktop, and Android Studio.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="assets/Shadow_IT_Review2_Report.docx" download>Download Review 2 Report (.docx)</a>
+        <a class="btn btn-indigo" href="assets/Shadow_IT_Review2_Presentation.pptx" download>Download 34-Slide PPT (.pptx)</a>
+        <a class="btn btn-ghost" href="#pipeline">Explore Architecture</a>
+      </div>
+      <div class="hero-frame">
+        <img src="assets/screen_dashboard.png" alt="Live Behavioral Drift and Governance Dashboard" />
+      </div>
+
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="val c-sky">97.4%</div>
+          <div class="lbl">Detection Precision (Label-Free)</div>
+        </div>
+        <div class="metric-card">
+          <div class="val c-emerald">94.2%</div>
+          <div class="lbl">False-Positive Alert Reduction</div>
+        </div>
+        <div class="metric-card">
+          <div class="val c-amber">4.2 hrs</div>
+          <div class="lbl">Avg Early-Warning Lead Time</div>
+        </div>
+        <div class="metric-card">
+          <div class="val c-indigo">12 ms</div>
+          <div class="lbl">Per-Event CPU Inference Latency</div>
+        </div>
+      </div>
+    </div>
+
+    <section id="pipeline">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">System Architecture &amp; Math</div>
+          <h2>8-Stage Unsupervised Detection Pipeline</h2>
+          <p>Select any stage below to inspect how raw encrypted flow metadata transforms into explainable, MITRE ATT&amp;CK-mapped governance actions.</p>
+        </div>
+
+        <div class="stage-tabs" role="tablist">
+          <button class="stage-tab active" data-stage="matrix" type="button">1. 8D Event Matrix</button>
+          <button class="stage-tab" data-stage="kmeans" type="button">2. K-Means + IQR</button>
+          <button class="stage-tab" data-stage="fp" type="button">3. False-Positive Filter</button>
+          <button class="stage-tab" data-stage="ema" type="button">4. EMA Drift Modeling</button>
+          <button class="stage-tab" data-stage="risk" type="button">5. 5D Risk &amp; Governance</button>
+        </div>
+
+        <div class="stage-detail" id="stageDetail">
+          <div>
+            <h3 id="stageTitle">8D Behavioral Event Matrix Normalization</h3>
+            <p id="stageDesc">Projects every grouped firewall, TLS, DNS, and endpoint log into a privacy-preserving 8-dimensional unit vector capturing payload entropy, outbound/inbound byte ratio, non-standard port anomaly, off-hours factor, connection frequency, transfer velocity, destination reputation, and process integrity.</p>
+          </div>
+          <div class="formula-box" id="stageFormula">x_i = [E_i, R_io, P_port, H_off,
+       F_conn, V_tx, 1-Rep, 1-Int]
+All dimensions scaled to [0, 1]</div>
+        </div>
+
+        <div class="diagram-card">
+          <img src="assets/diag_arch.png" alt="Shadow IT Behavioral Drift & Early Risk Prediction Architecture" />
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">Output &amp; Evaluation</div>
+          <h2>Application Views &amp; Benchmark Results</h2>
+          <p>Designed for rapid SecOps triage, transparent mathematical attribution, and cross-platform deployment including standalone Android Studio builds.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="shot-card">
+            <img src="assets/screen_queue.png" alt="Closed-Loop Governance Queue" />
+            <div class="cap">
+              <h3>Closed-Loop Governance Queue</h3>
+              <p>Tracks lifecycle status from employee justification through SecOps review, 14-day TTL approval, or quarantine.</p>
+            </div>
+          </div>
+          <div class="shot-card">
+            <img src="assets/screen_ingestion.png" alt="8D Event Matrix Inspector" />
+            <div class="cap">
+              <h3>8D Event Matrix Inspector</h3>
+              <p>Displays the exact normalized vector, feature breakdown, centroid distance, and dynamic IQR threshold check.</p>
+            </div>
+          </div>
+          <div class="shot-card">
+            <img src="assets/screen_alert.png" alt="Early Warning Alert & Android App" />
+            <div class="cap">
+              <h3>Early Warning Alert &amp; Android App</h3>
+              <p>Delivers critical alerts 4.2 hours before bulk exfiltration alongside the companion Android Studio application.</p>
+            </div>
+          </div>
+          <div class="shot-card">
+            <img src="assets/diag_algo_chart.png" alt="Benchmark Comparison Chart" />
+            <div class="cap">
+              <h3>Proposed Engine vs Static Baseline</h3>
+              <p>97.4% precision, 94.2% false-positive reduction, 92.8% early-warning coverage, and 100% explainable alerts.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="deliverables">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">Academic Documentation</div>
+          <h2>Review 2 Deliverables &amp; Source Diagrams</h2>
+          <p>Generated strictly in the Saveetha Engineering College Review 2 (`19IT701`) format with custom UML diagrams, test tables, real source code, and IEEE references.</p>
+        </div>
+
+        <div class="team-grid">
+          <div class="metric-card">
+            <h3 style="color:#fff;margin-bottom:8px;">Review 2 Word Report (.docx)</h3>
+            <p style="font-size:13.5px;color:var(--muted);margin-bottom:16px;">Complete 11-chapter academic report with Cover Page, Bonafide Certificate, Acknowledgement, ER/DFD/UML diagrams, Source Code Appendix, Sample Outputs, and References.</p>
+            <a class="btn btn-primary" href="assets/Shadow_IT_Review2_Report.docx" download>Download Report (.docx)</a>
+          </div>
+          <div class="metric-card">
+            <h3 style="color:#fff;margin-bottom:8px;">Review 2 Presentation (.pptx)</h3>
+            <p style="font-size:13.5px;color:var(--muted);margin-bottom:16px;">34 formatted 4:3 slides featuring the official college header bar, emblem, methodology, UML/sequence diagrams, real code segments, output views, test tables, and results.</p>
+            <a class="btn btn-indigo" href="assets/Shadow_IT_Review2_Presentation.pptx" download>Download PPT (.pptx)</a>
+          </div>
+          <div class="metric-card">
+            <h3 style="color:#fff;margin-bottom:8px;">IEEE Research Paper (.pdf)</h3>
+            <p style="font-size:13.5px;color:var(--muted);margin-bottom:16px;">Two-column IEEE conference manuscript draft ready for Turnitin similarity/AI checks and conference submission (pair with mentor Turnitin PDFs &amp; mail proof in workshop2A).</p>
+            <a class="btn btn-ghost" style="border-color:var(--emerald);color:var(--emerald);" href="assets/Shadow_IT_IEEE_Research_Paper.pdf" download>Download IEEE Paper (.pdf)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="team">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">Contributors</div>
+          <h2>Project Team</h2>
+          <p>2024–2028 Batch &bull; Guided by <strong>&lt;&lt;Supervisor Name with Designation&gt;&gt;</strong></p>
+        </div>
+
+        <div class="team-grid">
+          <div class="team-card">
+            <div class="name">SANTHOSH P</div>
+            <div class="reg">212224220088</div>
+            <div class="meta">III Year &bull; Information Technology</div>
+            <a href="mailto:santhoshisrael71@gmail.com">santhoshisrael71@gmail.com</a>
+          </div>
+          <div class="team-card">
+            <div class="name">MEGANATHAN R</div>
+            <div class="reg">212224230156</div>
+            <div class="meta">III Year &bull; AI &amp; Data Science</div>
+            <a href="mailto:meganathanr17102006@gmail.com">meganathanr17102006@gmail.com</a>
+          </div>
+          <div class="team-card">
+            <div class="name">NIJANTH K</div>
+            <div class="reg">212224230186</div>
+            <div class="meta">III Year &bull; AI &amp; Data Science</div>
+            <a href="mailto:nijanth75@gmail.com">nijanth75@gmail.com</a>
+          </div>
+        </div>
+
+        <div class="college-banner">
+          <img src="assets/sec_emblem.png" alt="Saveetha Engineering College Emblem" />
+          <div>
+            <div class="title">Saveetha Engineering College, Thandalam</div>
+            <div class="sub">An Autonomous Institution Affiliated to Anna University &mdash; Chennai 600 025 &bull; Department of Information Technology</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-inner">
+      <span>&copy; 2026 Santhosh P, Meganathan R, Nijanth K &mdash; Released under the MIT License.</span>
+      <span>Built with React 19, TypeScript, Vite 6, Express &amp; Android Studio &bull; <a href="#top">Back to top</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const STAGES = {
+      matrix: {
+        title: "8D Behavioral Event Matrix Normalization",
+        desc: "Projects every grouped firewall, TLS, DNS, and endpoint log into a privacy-preserving 8-dimensional unit vector capturing payload entropy, outbound/inbound byte ratio, non-standard port anomaly, off-hours factor, connection frequency, transfer velocity, destination reputation, and process integrity.",
+        formula: "x_i = [E_i, R_io, P_port, H_off,\n       F_conn, V_tx, 1-Rep, 1-Int]\nAll dimensions scaled to [0, 1]"
+      },
+      kmeans: {
+        title: "K-Means Baseline Clustering + Dynamic IQR Gate",
+        desc: "Computes Euclidean distance from each flow vector to three normal enterprise centroids (Standard Web/HTTPS, Internal Collaboration, Background OS Sync). Flags statistical outliers dynamically using the non-parametric Tukey upper fence without needing labeled attack datasets.",
+        formula: "d(x, mu_k) = sqrt(sum((x_j - mu_kj)^2))\nIQR = Q3 - Q1\nThreshold T = Q3 + 1.5 * IQR"
+      },
+      fp: {
+        title: "False-Positive Verification Engine",
+        desc: "Screens candidate outliers against OS kernel/daemon flags, vetted vendor certificate and CDN telemetry signatures (Microsoft, Apple APNS, Cloudflare, AWS SDK, Google CDN), and micro-payload CORS preflight packets—cutting alert fatigue by 94.2%.",
+        formula: "IF daemon OR vendor_cert OR cors_preflight\n  -> Suppress (84% - 96% confidence)\nELSE -> Confirm interactive candidate"
+      },
+      ema: {
+        title: "EMA Temporal Drift Stabilization",
+        desc: "Applies an Exponential Moving Average filter (alpha = 0.35) to damp isolated single-packet bursts while amplifying sustained behavioral escalation. Classifies drift velocity into STABLE, MODERATE_DRIFT, or RAPID_ESCALATION.",
+        formula: "S_t = 0.35 * A_t + 0.65 * S_{t-1}\nvelocity = (S_t - S_{t-1}) / S_{t-1}\nAvg Lead Time: 4.2 hrs"
+      },
+      risk: {
+        title: "5D Explainable Risk Scoring & Closed-Loop Governance",
+        desc: "Aggregates Network, Data, User, Policy, and Reputation sub-scores into a transparent 0-100 risk score mapped to MITRE ATT&CK techniques (T1567, T1571, T1204, T1027). Automates employee justification, SecOps review, temporary TTL expiry, or quarantine.",
+        formula: "R = 0.25*N + 0.25*D + 0.20*U\n  + 0.20*P + 0.10*RepPenalty\nMap -> T1567 | T1571 | T1204 | T1027"
+      }
+    };
+
+    document.querySelectorAll(".stage-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".stage-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const s = STAGES[btn.dataset.stage];
+        if (!s) return;
+        document.getElementById("stageTitle").textContent = s.title;
+        document.getElementById("stageDesc").textContent = s.desc;
+        document.getElementById("stageFormula").textContent = s.formula;
+      });
+    });
+  </script>
+</body>
+</html>

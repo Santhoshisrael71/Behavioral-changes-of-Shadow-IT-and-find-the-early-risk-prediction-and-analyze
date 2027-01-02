@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-forest-canvas: #070d0b;
+  --color-forest-surface: #0d1613;
+  --color-forest-elevated: #121f1a;
+  --color-forest-border: #1d2e27;
+  --color-forest-border-strong: #294036;
+  --color-forest-ink: #ecf3ef;
+  --color-forest-muted: #8da399;
+  --color-forest-dim: #5e746a;
+  --color-forest-emerald: #10b981;
+  --color-forest-emerald-hover: #059669;
+  --color-forest-gold: #d4a853;
+  --color-forest-danger: #e05252;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #070d0b;
+    color: #ecf3ef;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #d4a853;
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #1d2e27 #070d0b;
+  }
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm 15mm 15mm 15mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt !important;
+    line-height: 1.4 !important;
+  }
+
+  header.sticky,
+  nav,
+  aside,
+  button,
+  .no-print,
+  .print-hidden,
+  [data-no-print="true"] {
+    display: none !important;
+  }
+
+  .print-clean-container {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .page-break,
+  .slide-page-break {
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  table, tr, td, th, .keep-together {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

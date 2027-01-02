@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#020617" />
+    </linearGradient>
+    <linearGradient id="shield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366f1" />
+      <stop offset="50%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+    <linearGradient id="inner" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+  </defs>
+  <!-- Full-bleed background -->
+  <rect width="512" height="512" fill="url(#bg)" />
+  <!-- Subtle concentric radar rings -->
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#1e293b" stroke-width="2" />
+  <circle cx="256" cy="256" r="154" fill="none" stroke="#312e81" stroke-width="2" opacity="0.6" />
+  <!-- Outer Shield -->
+  <path d="M256 96 L384 148 V252 C384 334 328 394 256 420 C184 394 128 334 128 252 V148 Z" fill="url(#shield)" />
+  <!-- Inner Shield -->
+  <path d="M256 122 L360 164 V252 C360 320 314 372 256 394 C198 372 152 320 152 252 V164 Z" fill="url(#inner)" />
+  <!-- Stylized S -->
+  <text x="256" y="314" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="168" font-weight="800" fill="#ffffff" letter-spacing="-4">S</text>
+  <!-- Radar indicator dot -->
+  <circle cx="332" cy="186" r="12" fill="#22d3ee" />
+  <circle cx="332" cy="186" r="20" fill="none" stroke="#22d3ee" stroke-width="3" opacity="0.45" />
+</svg>

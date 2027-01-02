@@ -1,0 +1,6 @@
+{
+  "name": "Shadow IT Behavioral Anomaly & Governance Engine",
+  "description": "Network firewall log behavioral anomaly detection, K-Means + IQR clustering, behavioral drift analysis, early risk prediction, explainable risk scoring, automated approval workflow, and employee justification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
