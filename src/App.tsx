@@ -9,7 +9,6 @@ import { IncidentDetailModal } from './components/IncidentDetailModal';
 import { EmployeeJustificationModal } from './components/EmployeeJustificationModal';
 import { AdminReviewModal } from './components/AdminReviewModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { Review2DownloadsBar } from './components/Review2DownloadsBar';
 import {
   INITIAL_INCIDENTS,
   MOCK_FIREWALL_LOGS,
@@ -336,9 +335,6 @@ export default function App() {
         )}
 
         {activeTab === 'pipeline' && <PipelineVisualizer />}
-
-        {/* Downloads kept neatly at the bottom so the software itself stays front and center */}
-        <Review2DownloadsBar />
       </main>
 
       <footer className="no-print border-t border-forest-border bg-forest-surface py-3 px-6 text-xs text-forest-dim">
